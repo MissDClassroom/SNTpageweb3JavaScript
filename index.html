@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SNT – JavaScript et interactivité</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --card: #21253a;
+      --accent: #f59e0b;
+      --accent2: #ff6b6b;
+      --accent3: #43e89e;
+      --text: #e8eaf0;
+      --muted: #8b90a8;
+      --code-bg: #0d1117;
+      --code-border: #2d3250;
+      --tag-color: #ffc04d;
+      --radius: 14px;
+      --step-done: #43e89e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header { text-align: center; max-width: 820px; margin: 0 auto 2.5rem; }
+
+    .badge {
+      display: inline-block; background: var(--accent); color: #0f1117;
+      font-family: 'Space Mono', monospace; font-size: .72rem; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      padding: .35rem .9rem; border-radius: 99px; margin-bottom: 1.1rem;
+    }
+    header h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.2; margin-bottom: .7rem; }
+    header h1 span { color: var(--accent); }
+    header p.intro { color: var(--muted); font-size: 1rem; max-width: 600px; margin: 0 auto 1.4rem; line-height: 1.65; }
+
+    .nav-links { display: flex; justify-content: center; gap: .8rem; flex-wrap: wrap; }
+    .page-link {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: var(--card); border: 1.5px solid var(--accent);
+      color: var(--accent); font-family: 'Space Mono', monospace;
+      font-size: .75rem; font-weight: 700; padding: .45rem 1rem;
+      border-radius: 99px; text-decoration: none; transition: background .2s;
+    }
+    .page-link:hover { background: var(--accent); color: #0f1117; }
+    .page-link.muted { border-color: var(--muted); color: var(--muted); }
+    .page-link.muted:hover { background: var(--muted); color: #0f1117; }
+
+    .progress-wrap { max-width: 820px; margin: 0 auto 2.8rem; }
+    .progress-label { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: .5rem; font-family: 'Space Mono', monospace; }
+    .progress-bar-outer { background: var(--card); border-radius: 99px; height: 8px; overflow: hidden; }
+    .progress-bar-inner { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent3)); border-radius: 99px; transition: width .5s ease; width: 0%; }
+
+    .steps { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.4rem; }
+    .step { background: var(--card); border-radius: var(--radius); border: 1.5px solid transparent; transition: border-color .3s; overflow: hidden; }
+    .step.active { border-color: var(--accent); }
+    .step.done { border-color: var(--step-done); }
+    .step-header { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.4rem; cursor: pointer; user-select: none; }
+    .step-num { width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-weight: 700; font-size: .85rem; color: var(--accent); flex-shrink: 0; transition: background .3s, color .3s; }
+    .step.done .step-num { background: var(--step-done); border-color: var(--step-done); color: #0f1117; }
+    .step-title { flex: 1; font-weight: 700; font-size: 1.05rem; }
+    .step-subtitle { font-size: .8rem; color: var(--muted); margin-top: .15rem; font-weight: 400; }
+    .chevron { font-size: 1.1rem; color: var(--muted); transition: transform .3s; }
+    .step.active .chevron { transform: rotate(180deg); color: var(--accent); }
+    .step-body { display: none; padding: 0 1.4rem 1.4rem; border-top: 1px solid var(--code-border); animation: fadeIn .25s ease; }
+    .step.active .step-body { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .step-body p { margin-top: 1rem; line-height: 1.7; font-size: .97rem; }
+    .step-body ul, .step-body ol { margin: .8rem 0 .8rem 1.3rem; line-height: 1.8; font-size: .95rem; }
+    .step-body li { margin-bottom: .3rem; }
+
+    .tag { display: inline-block; font-family: 'Space Mono', monospace; font-size: .82rem; font-weight: 700; color: var(--tag-color); background: rgba(255,192,77,.1); border: 1px solid rgba(255,192,77,.3); padding: .12rem .55rem; border-radius: 6px; }
+    .js  { display: inline-block; font-family: 'Space Mono', monospace; font-size: .82rem; font-weight: 700; color: var(--accent); background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); padding: .12rem .55rem; border-radius: 6px; }
+
+    pre { background: var(--code-bg); border: 1.5px solid var(--code-border); border-radius: 10px; padding: 2.4rem 1.3rem 1.1rem; overflow-x: auto; margin: 1rem 0; position: relative; }
+    pre code { font-family: 'Space Mono', monospace; font-size: .83rem; line-height: 1.7; color: #c9d1e0; }
+    .cm { color: #636d8a; }
+    .kw { color: #c084fc; }
+    .fn { color: var(--accent); }
+    .st { color: #43e89e; }
+    .nm { color: #ff9966; }
+    .ht { color: #ffc04d; }
+    .at { color: #43e89e; }
+    .vl { color: var(--accent); }
+
+    .copy-btn {
+      position: absolute; top: .5rem; right: .6rem;
+      background: var(--accent); border: none; color: #0f1117;
+      font-family: 'Space Mono', monospace; font-size: .72rem; font-weight: 700;
+      padding: .3rem .75rem; border-radius: 6px; cursor: pointer;
+      transition: background .2s, transform .1s; letter-spacing: .03em;
+    }
+    .copy-btn:hover { background: #d97706; transform: scale(1.04); }
+
+    .box { border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; font-size: .93rem; line-height: 1.65; }
+    .box-info { background: rgba(245,158,11,.1); border-left: 3px solid var(--accent); }
+    .box-tip  { background: rgba(67,232,158,.1); border-left: 3px solid var(--accent3); }
+    .box-warn { background: rgba(255,107,107,.1); border-left: 3px solid var(--accent2); }
+    .box strong { display: block; margin-bottom: .3rem; }
+    .box-info strong { color: var(--accent); }
+    .box-tip  strong { color: var(--accent3); }
+    .box-warn strong { color: var(--accent2); }
+
+    /* DEMO ZONE */
+    .demo {
+      background: #fff; border-radius: 10px; padding: 1.4rem 1.5rem;
+      margin: 1rem 0; color: #111; font-family: 'Nunito', sans-serif;
+      border: 2.5px dashed var(--accent); position: relative;
+    }
+    .demo::before {
+      content: '▶ Teste ici — résultat en direct';
+      position: absolute; top: -.75rem; left: 1rem;
+      background: var(--accent); color: #0f1117;
+      font-family: 'Space Mono', monospace; font-size: .65rem; font-weight: 700;
+      padding: .15rem .6rem; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .demo-btn {
+      display: inline-block; background: #1a1a2e; color: #fff;
+      border: 2px solid #5b8cff; border-radius: 8px;
+      padding: .5rem 1.2rem; font-size: .95rem;
+      font-family: 'Nunito', sans-serif; font-weight: 700;
+      cursor: pointer; margin: .3rem .3rem .3rem 0; transition: background .2s;
+    }
+    .demo-btn:hover { background: #5b8cff; }
+
+    .done-btn {
+      margin-top: 1.2rem; display: flex; align-items: center; gap: .5rem;
+      background: transparent; border: 1.5px solid var(--accent); color: var(--accent);
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .9rem;
+      padding: .55rem 1.2rem; border-radius: 8px; cursor: pointer; transition: background .2s, color .2s;
+    }
+    .done-btn:hover { background: var(--accent); color: #0f1117; }
+    .step.done .done-btn { background: var(--step-done); border-color: var(--step-done); color: #0f1117; }
+
+    /* TRIO */
+    .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8rem; margin: 1rem 0; }
+    .trio-card { background: var(--code-bg); border-radius: 10px; padding: .9rem 1rem; text-align: center; border: 1px solid var(--code-border); }
+    .trio-card .lang { font-family: 'Space Mono', monospace; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .4rem; }
+    .trio-card p { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+    @media(max-width:520px) { .trio { grid-template-columns: 1fr; } }
+
+    /* QUIZ */
+    .quiz-q { background: var(--code-bg); border: 1.5px solid var(--code-border); border-radius: 12px; padding: 1.1rem 1.3rem; margin: .8rem 0; }
+    .quiz-q p.qtext { margin-top: 0; font-size: .97rem; font-weight: 700; color: var(--text); margin-bottom: .7rem; }
+    .quiz-btns { display: flex; gap: .7rem; flex-wrap: wrap; }
+    .q-btn {
+      padding: .45rem 1.4rem; border-radius: 8px; font-size: .9rem;
+      font-family: 'Nunito', sans-serif; font-weight: 700; cursor: pointer;
+      border: 2px solid var(--muted); background: transparent; color: var(--text);
+      transition: all .2s;
+    }
+    .q-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .q-btn.correct { background: rgba(67,232,158,.2); border-color: var(--accent3); color: var(--accent3); pointer-events: none; }
+    .q-btn.wrong   { background: rgba(255,107,107,.2); border-color: var(--accent2); color: var(--accent2); pointer-events: none; }
+    .q-btn.disabled { pointer-events: none; opacity: .5; }
+    .q-feedback { font-size: .88rem; margin-top: .6rem; font-weight: 700; min-height: 1.2rem; }
+
+    .score-bar-outer { background: var(--card); border-radius: 99px; height: 12px; overflow: hidden; margin: .5rem 0; }
+    .score-bar-inner { height: 100%; border-radius: 99px; transition: width .7s ease; }
+
+    #congrats { display: none; max-width: 820px; margin: 2rem auto 0; background: linear-gradient(135deg, rgba(245,158,11,.15), rgba(67,232,158,.15)); border: 1.5px solid var(--step-done); border-radius: var(--radius); padding: 2rem; text-align: center; }
+    #congrats h2 { font-size: 1.5rem; margin-bottom: .6rem; }
+    #congrats p { color: var(--muted); font-size: .97rem; line-height: 1.65; }
+    #congrats .emoji { font-size: 2.5rem; display: block; margin-bottom: .8rem; }
+
+    footer { text-align: center; margin-top: 3rem; color: var(--muted); font-size: .78rem; font-family: 'Space Mono', monospace; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">SNT · Seconde · Session 3 / 3</div>
+  <h1>Rendre ma page <span>interactive</span> avec JavaScript</h1>
+  <p class="intro">HTML structure, CSS décore, <strong>JavaScript fait agir</strong>. Chaque étape produit un effet visible immédiatement — teste directement sur cette page avant de copier dans ton site.</p>
+  <div class="nav-links">
+    <a class="page-link muted" href="snt_creer_page_web.html">← Session 1 : HTML</a>
+    <a class="page-link muted" href="snt_css_mise_en_page.html">← Session 2 : CSS</a>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>Progression</span>
+    <span id="prog-text">0 / 7</span>
+  </div>
+  <div class="progress-bar-outer">
+    <div class="progress-bar-inner" id="prog-bar"></div>
+  </div>
+</div>
+
+<div style="max-width:820px; margin:0 auto 2rem; background:#21253a; border:1.5px solid var(--accent); border-radius:14px; padding:1.2rem 1.5rem;">
+  <div style="font-family:'Space Mono',monospace; font-size:.73rem; font-weight:700; color:var(--accent); letter-spacing:.1em; text-transform:uppercase; margin-bottom:.8rem;">🧠 Les trois langages du Web</div>
+  <div class="trio">
+    <div class="trio-card"><div class="lang" style="color:#ffc04d;">HTML</div><p>La <strong style="color:#e8eaf0;">structure</strong><br>les murs et les pièces</p></div>
+    <div class="trio-card"><div class="lang" style="color:#c084fc;">CSS</div><p>L'<strong style="color:#e8eaf0;">apparence</strong><br>la peinture et la déco</p></div>
+    <div class="trio-card" style="border-color:rgba(245,158,11,.4);"><div class="lang" style="color:#f59e0b;">JavaScript</div><p>L'<strong style="color:#e8eaf0;">interactivité</strong><br>les portes et les lumières</p></div>
+  </div>
+</div>
+
+<div class="steps" id="steps-container">
+
+  <!-- ══ 1 — Où écrire le JS ══ -->
+  <div class="step active" data-step="0">
+    <div class="step-header" onclick="toggleStep(0)">
+      <div class="step-num">1</div>
+      <div><div class="step-title">Où écrire le JavaScript ?</div><div class="step-subtitle">La balise &lt;script&gt; — la règle d'or</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>Le JavaScript s'écrit dans une balise <span class="tag">&lt;script&gt;</span>, placée <strong>juste avant le &lt;/body&gt;</strong> — toujours en dernier.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="ht">&lt;body&gt;</span>
+
+  <span class="cm">&lt;!-- ... tout ton contenu HTML ... --&gt;</span>
+
+  <span class="cm">&lt;!-- Le JavaScript se met ici, tout en bas --&gt;</span>
+  <span class="ht">&lt;script&gt;</span>
+    <span class="cm">// Ton code JavaScript</span>
+    <span class="cm">// Les // sont des commentaires : le navigateur les ignore</span>
+  <span class="ht">&lt;/script&gt;</span>
+
+<span class="ht">&lt;/body&gt;</span></code></pre>
+
+      <div class="box box-info">
+        <strong>💡 Pourquoi tout en bas ?</strong>
+        Le navigateur lit le HTML de haut en bas. Si le JS est placé en haut, il tente de modifier des éléments qui n'existent pas encore et ça plante. En bas, toute la page est déjà chargée.
+      </div>
+      <div class="box box-tip">
+        <strong>✅ Ton premier test</strong>
+        Tape <code style="font-family:'Space Mono',monospace; color:var(--accent);">alert("Bonjour !");</code> dans ta balise &lt;script&gt;, sauvegarde (<strong>Ctrl+S</strong>), recharge (<strong>F5</strong>) → une fenêtre pop-up apparaît. Premier programme réussi !
+      </div>
+      <button class="done-btn" onclick="markDone(0)">✓ Compris, on continue</button>
+    </div>
+  </div>
+
+  <!-- ══ 2 — Bouton onclick ══ -->
+  <div class="step" data-step="1">
+    <div class="step-header" onclick="toggleStep(1)">
+      <div class="step-num">2</div>
+      <div><div class="step-title">Un bouton qui fait quelque chose</div><div class="step-subtitle">onclick · getElementById · innerHTML</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>La recette de base : un clic déclenche une action. Trois ingrédients :</p>
+      <ul>
+        <li>Un <span class="tag">&lt;button&gt;</span> avec <span class="js">onclick="nomDeLaFonction()"</span></li>
+        <li>Une zone d'affichage avec un <span class="js">id</span> unique</li>
+        <li>Une fonction JS qui modifie cette zone via son id</li>
+      </ul>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="cm">&lt;!-- Dans le &lt;body&gt; --&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"direBonjour()"</span><span class="ht">&gt;</span>Clique ici !<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;p</span> <span class="at">id</span>=<span class="vl">"message"</span><span class="ht">&gt;&lt;/p&gt;</span>
+
+<span class="cm">&lt;!-- Dans le &lt;script&gt; --&gt;</span>
+<span class="kw">function</span> <span class="fn">direBonjour</span>() {
+  document.<span class="fn">getElementById</span>(<span class="st">"message"</span>).innerHTML = <span class="st">"Bonjour ! 👋"</span>;
+}</code></pre>
+
+      <div class="demo">
+        <button class="demo-btn" onclick="document.getElementById('r1').innerHTML='Bonjour ! 👋 Ça marche !'">Clique ici !</button>
+        <p id="r1" style="margin-top:.7rem; font-weight:700; min-height:1.4rem;"></p>
+      </div>
+
+      <div class="box box-warn">
+        <strong>⚠️ L'id doit être identique des deux côtés</strong>
+        Si tu écris <code style="font-family:'Space Mono',monospace; font-size:.82rem;">id="Message"</code> en HTML et <code style="font-family:'Space Mono',monospace; font-size:.82rem;">"message"</code> en JS, ça ne marche pas. JavaScript est sensible aux majuscules/minuscules.
+      </div>
+
+      <button class="done-btn" onclick="markDone(1)">✓ Étape terminée</button>
+    </div>
+  </div>
+
+  <!-- ══ 3 — Changer le style ══ -->
+  <div class="step" data-step="2">
+    <div class="step-header" onclick="toggleStep(2)">
+      <div class="step-num">3</div>
+      <div><div class="step-title">Changer le style au clic</div><div class="step-subtitle">style.color · style.fontSize · style.backgroundColor</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>JavaScript peut modifier le CSS d'un élément à la volée via <span class="js">.style</span>. Pas besoin de toucher au fichier CSS.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="ht">&lt;h1</span> <span class="at">id</span>=<span class="vl">"monTitre"</span><span class="ht">&gt;</span>Mon super titre<span class="ht">&lt;/h1&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"changerStyle()"</span><span class="ht">&gt;</span>Transformer<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"reinitialiser()"</span><span class="ht">&gt;</span>Remettre à zéro<span class="ht">&lt;/button&gt;</span>
+
+<span class="kw">function</span> <span class="fn">changerStyle</span>() {
+  <span class="kw">let</span> t = document.<span class="fn">getElementById</span>(<span class="st">"monTitre"</span>);
+  t.style.color = <span class="st">"#e94560"</span>;
+  t.style.fontSize = <span class="st">"3rem"</span>;
+  t.style.backgroundColor = <span class="st">"#1a1a2e"</span>;
+  t.style.padding = <span class="st">"10px 16px"</span>;
+  t.style.borderRadius = <span class="st">"8px"</span>;
+}
+
+<span class="kw">function</span> <span class="fn">reinitialiser</span>() {
+  document.<span class="fn">getElementById</span>(<span class="st">"monTitre"</span>).style.cssText = <span class="st">""</span>;
+}</code></pre>
+
+      <div class="demo">
+        <p id="r2-titre" style="font-size:1.3rem; font-weight:800; margin-bottom:.7rem; transition:all .3s; color:#111;">Mon super titre</p>
+        <button class="demo-btn" onclick="let t=document.getElementById('r2-titre');t.style.color='#e94560';t.style.fontSize='1.8rem';t.style.backgroundColor='#1a1a2e';t.style.color='#f59e0b';t.style.padding='8px 14px';t.style.borderRadius='8px';">Transformer</button>
+        <button class="demo-btn" onclick="document.getElementById('r2-titre').style.cssText='font-size:1.3rem;font-weight:800;margin-bottom:.7rem;transition:all .3s;color:#111;'">Remettre à zéro</button>
+      </div>
+
+      <div class="box box-info">
+        <strong>📐 CSS → JavaScript : le camelCase</strong>
+        En CSS : <code style="font-family:'Space Mono',monospace; font-size:.82rem;">background-color</code>. En JS, le tiret est interdit — on colle les mots avec une majuscule : <span class="js">backgroundColor</span>. Pareil pour <span class="js">fontSize</span>, <span class="js">borderRadius</span>…
+      </div>
+
+      <button class="done-btn" onclick="markDone(2)">✓ Étape terminée</button>
+    </div>
+  </div>
+
+  <!-- ══ 4 — Afficher/masquer ══ -->
+  <div class="step" data-step="3">
+    <div class="step-header" onclick="toggleStep(3)">
+      <div class="step-num">4</div>
+      <div><div class="step-title">Afficher et masquer du contenu</div><div class="step-subtitle">style.display · if / else — l'effet accordéon</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>Un des effets les plus utiles du Web : montrer ou cacher un bloc au clic. FAQ, "Lire la suite", sections cachées… c'est toujours ce mécanisme.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"toggleSection()"</span><span class="ht">&gt;</span>▶ En savoir plus<span class="ht">&lt;/button&gt;</span>
+
+<span class="ht">&lt;div</span> <span class="at">id</span>=<span class="vl">"contenuCache"</span> <span class="at">style</span>=<span class="vl">"display:none;"</span><span class="ht">&gt;</span>
+  <span class="ht">&lt;p&gt;</span>Ce texte était caché !<span class="ht">&lt;/p&gt;</span>
+<span class="ht">&lt;/div&gt;</span>
+
+<span class="kw">function</span> <span class="fn">toggleSection</span>() {
+  <span class="kw">let</span> s = document.<span class="fn">getElementById</span>(<span class="st">"contenuCache"</span>);
+  <span class="kw">if</span> (s.style.display === <span class="st">"none"</span>) {
+    s.style.display = <span class="st">"block"</span>;
+  } <span class="kw">else</span> {
+    s.style.display = <span class="st">"none"</span>;
+  }
+}</code></pre>
+
+      <div class="demo">
+        <button class="demo-btn" id="r3-btn" onclick="
+          let s=document.getElementById('r3-content'),b=document.getElementById('r3-btn');
+          if(s.style.display==='none'){s.style.display='block';b.textContent='▼ Masquer';}
+          else{s.style.display='none';b.textContent='▶ En savoir plus';}
+        ">▶ En savoir plus</button>
+        <div id="r3-content" style="display:none;margin-top:.8rem;background:#f0f4ff;border-radius:8px;padding:.8rem 1rem;color:#333;font-size:.95rem;">
+          Ce texte était caché ! Tu peux mettre ici du texte, des images, une liste… Parfait pour un bouton "Lire la suite" sur chaque partie de ton site.
+        </div>
+      </div>
+
+      <div class="box box-info">
+        <strong>🔍 if / else en français</strong>
+        <code style="font-family:'Space Mono',monospace; font-size:.82rem;">if</code> = "si" · <code style="font-family:'Space Mono',monospace; font-size:.82rem;">else</code> = "sinon". Le code dit : <em>"Si c'est caché → afficher. Sinon → cacher."</em> C'est la logique de base de tout programme.
+      </div>
+
+      <button class="done-btn" onclick="markDone(3)">✓ Étape terminée</button>
+    </div>
+  </div>
+
+  <!-- ══ 5 — Mode dyslexie ══ -->
+  <div class="step" data-step="4">
+    <div class="step-header" onclick="toggleStep(4)">
+      <div class="step-num">5</div>
+      <div><div class="step-title">Mode accessibilité — lecture facilitée</div><div class="step-subtitle">Adapter la page pour les lecteurs dyslexiques</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>Certains lecteurs ont du mal avec les polices classiques, notamment les personnes dyslexiques. En quatre lignes de JS, tu leur offres une lecture bien plus confortable — et tu montres que tu as pensé à <em>tous</em> tes visiteurs. C'est ce qu'on appelle l'<strong>accessibilité numérique</strong>.</p>
+
+      <p>La police <strong>Atkinson Hyperlegible</strong> a été conçue spécifiquement pour la lisibilité des personnes dyslexiques. Elle est gratuite sur Google Fonts.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="cm">&lt;!-- 1. Dans le &lt;head&gt; — charger la police --&gt;</span>
+<span class="ht">&lt;link</span> <span class="at">href</span>=<span class="vl">"https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"</span>
+      <span class="at">rel</span>=<span class="vl">"stylesheet"</span><span class="ht">&gt;</span>
+
+<span class="cm">&lt;!-- 2. Dans le &lt;body&gt; — le bouton --&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">id</span>=<span class="vl">"btnLecture"</span> <span class="at">onclick</span>=<span class="vl">"toggleLecture()"</span><span class="ht">&gt;</span>
+  👁 Lecture facilitée
+<span class="ht">&lt;/button&gt;</span>
+
+<span class="cm">&lt;!-- 3. Dans le &lt;script&gt; --&gt;</span>
+<span class="kw">let</span> lectureActive = <span class="kw">false</span>;
+
+<span class="kw">function</span> <span class="fn">toggleLecture</span>() {
+  <span class="kw">if</span> (lectureActive === <span class="kw">false</span>) {
+    document.body.style.fontFamily = <span class="st">"'Atkinson Hyperlegible', sans-serif"</span>;
+    document.body.style.fontSize   = <span class="st">"1.2rem"</span>;
+    document.body.style.lineHeight  = <span class="st">"2"</span>;
+    document.body.style.letterSpacing = <span class="st">"0.05em"</span>;
+    document.<span class="fn">getElementById</span>(<span class="st">"btnLecture"</span>).textContent = <span class="st">"✕ Mode normal"</span>;
+    lectureActive = <span class="kw">true</span>;
+  } <span class="kw">else</span> {
+    document.body.style.fontFamily   = <span class="st">""</span>;
+    document.body.style.fontSize     = <span class="st">""</span>;
+    document.body.style.lineHeight   = <span class="st">""</span>;
+    document.body.style.letterSpacing = <span class="st">""</span>;
+    document.<span class="fn">getElementById</span>(<span class="st">"btnLecture"</span>).textContent = <span class="st">"👁 Lecture facilitée"</span>;
+    lectureActive = <span class="kw">false</span>;
+  }
+}</code></pre>
+
+      <div class="demo">
+        <p id="r4-texte" style="font-size:1rem;line-height:1.6;color:#333;margin-bottom:.8rem;transition:all .4s;">
+          Voici un texte de démonstration. Clique sur le bouton ci-dessous pour voir comment la page change : la police, l'espacement et l'interligne s'adaptent pour faciliter la lecture. Les personnes dyslexiques trouvent ce type d'affichage beaucoup plus confortable. En France, environ 8 % des élèves sont concernés.
+        </p>
+        <button class="demo-btn" id="r4-btn" onclick="
+          let b=document.getElementById('r4-btn'),t=document.getElementById('r4-texte');
+          if(b.dataset.on!=='1'){
+            t.style.fontFamily='Atkinson Hyperlegible,sans-serif';
+            t.style.fontSize='1.1rem';t.style.lineHeight='2.1';t.style.letterSpacing='.05em';
+            b.textContent='✕ Mode normal';b.dataset.on='1';
+          }else{
+            t.style.cssText='font-size:1rem;line-height:1.6;color:#333;margin-bottom:.8rem;transition:all .4s;';
+            b.textContent='👁 Lecture facilitée';b.dataset.on='0';
+          }
+        ">👁 Lecture facilitée</button>
+      </div>
+
+      <div class="box box-tip">
+        <strong>🌍 Accessibilité numérique — pourquoi c'est important</strong>
+        8 à 12 % des élèves sont dyslexiques. Ajouter ce bouton, c'est penser à tes lecteurs, pas seulement à toi. C'est le principe de l'accessibilité numérique, inscrit dans la loi française depuis 2005 et dans les référentiels du numérique au lycée.
+      </div>
+
+      <div class="box box-info">
+        <strong>📦 La variable lectureActive</strong>
+        <span class="js">let lectureActive = false</span> crée une variable qui mémorise l'état du bouton. <span class="js">false</span> = mode normal, <span class="js">true</span> = mode lecture. C'est le principe d'un interrupteur.
+      </div>
+
+      <button class="done-btn" onclick="markDone(4)">✓ Étape terminée</button>
+    </div>
+  </div>
+
+  <!-- ══ 6 — Ambiance couleurs ══ -->
+  <div class="step" data-step="5">
+    <div class="step-header" onclick="toggleStep(5)">
+      <div class="step-num">6</div>
+      <div><div class="step-title">Changer l'ambiance de la page</div><div class="step-subtitle">Laisser le visiteur choisir son thème</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>Quelques boutons qui changent toute l'ambiance visuelle de la page. Résultat immédiat, code minimal.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="cm">&lt;!-- Ajoute id="monBody" sur ta balise &lt;body&gt; --&gt;</span>
+<span class="ht">&lt;body</span> <span class="at">id</span>=<span class="vl">"monBody"</span><span class="ht">&gt;</span>
+
+<span class="ht">&lt;p&gt;</span>Choisis ton ambiance :<span class="ht">&lt;/p&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"ambiance('clair')"</span><span class="ht">&gt;</span>☀️ Clair<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"ambiance('nuit')"</span><span class="ht">&gt;</span>🌙 Nuit<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"ambiance('foret')"</span><span class="ht">&gt;</span>🌿 Forêt<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"ambiance('cosmos')"</span><span class="ht">&gt;</span>🌌 Cosmos<span class="ht">&lt;/button&gt;</span>
+
+<span class="kw">function</span> <span class="fn">ambiance</span>(theme) {
+  <span class="kw">let</span> b = document.<span class="fn">getElementById</span>(<span class="st">"monBody"</span>);
+  <span class="kw">if</span> (theme === <span class="st">"clair"</span>)  { b.style.backgroundColor = <span class="st">"#fffdf5"</span>; b.style.color = <span class="st">"#222"</span>; }
+  <span class="kw">if</span> (theme === <span class="st">"nuit"</span>)   { b.style.backgroundColor = <span class="st">"#0d1117"</span>; b.style.color = <span class="st">"#e8eaf0"</span>; }
+  <span class="kw">if</span> (theme === <span class="st">"foret"</span>)  { b.style.backgroundColor = <span class="st">"#0d2a1f"</span>; b.style.color = <span class="st">"#c8f0d0"</span>; }
+  <span class="kw">if</span> (theme === <span class="st">"cosmos"</span>) { b.style.backgroundColor = <span class="st">"#1a0533"</span>; b.style.color = <span class="st">"#e5c1ff"</span>; }
+}</code></pre>
+
+      <div class="demo" id="r5-zone" style="transition:background .4s,color .4s;">
+        <p style="font-weight:700;margin-bottom:.7rem;color:inherit;">Choisis une ambiance :</p>
+        <button class="demo-btn" onclick="let z=document.getElementById('r5-zone');z.style.background='#fffdf5';z.style.color='#222';">☀️ Clair</button>
+        <button class="demo-btn" onclick="let z=document.getElementById('r5-zone');z.style.background='#0d1117';z.style.color='#e8eaf0';">🌙 Nuit</button>
+        <button class="demo-btn" onclick="let z=document.getElementById('r5-zone');z.style.background='#0d2a1f';z.style.color='#c8f0d0';">🌿 Forêt</button>
+        <button class="demo-btn" onclick="let z=document.getElementById('r5-zone');z.style.background='#1a0533';z.style.color='#e5c1ff';">🌌 Cosmos</button>
+        <p style="margin-top:.7rem;font-size:.9rem;color:inherit;">Ce texte change aussi de couleur !</p>
+      </div>
+
+      <button class="done-btn" onclick="markDone(5)">✓ Étape terminée</button>
+    </div>
+  </div>
+
+  <!-- ══ 7 — Quiz Vrai/Faux ══ -->
+  <div class="step" data-step="6">
+    <div class="step-header" onclick="toggleStep(6)">
+      <div class="step-num">7</div>
+      <div><div class="step-title">Quiz Vrai / Faux avec correction automatique</div><div class="step-subtitle">Tester le lecteur sur le contenu de ton site</div></div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="step-body">
+      <p>C'est l'application parfaite de tout ce qu'on a vu : boutons, <span class="js">getElementById</span>, <span class="js">innerHTML</span>, <span class="js">if/else</span>. Chaque élève remplace les questions par des affirmations sur <strong>son propre sujet</strong>. Le résultat est immédiatement impressionnant.</p>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="cm">&lt;!-- Les questions dans le &lt;body&gt; --&gt;</span>
+<span class="ht">&lt;h2&gt;</span>Quiz — Vrai ou Faux ?<span class="ht">&lt;/h2&gt;</span>
+
+<span class="ht">&lt;p&gt;&lt;strong&gt;</span>1.<span class="ht">&lt;/strong&gt;</span> [Ton affirmation ici]<span class="ht">&lt;/p&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"verifier(1, true)"</span><span class="ht">&gt;</span>✔ Vrai<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"verifier(1, false)"</span><span class="ht">&gt;</span>✘ Faux<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;p</span> <span class="at">id</span>=<span class="vl">"rep1"</span><span class="ht">&gt;&lt;/p&gt;</span>
+
+<span class="ht">&lt;p&gt;&lt;strong&gt;</span>2.<span class="ht">&lt;/strong&gt;</span> [Ton affirmation ici]<span class="ht">&lt;/p&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"verifier(2, true)"</span><span class="ht">&gt;</span>✔ Vrai<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"verifier(2, false)"</span><span class="ht">&gt;</span>✘ Faux<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;p</span> <span class="at">id</span>=<span class="vl">"rep2"</span><span class="ht">&gt;&lt;/p&gt;</span>
+
+<span class="ht">&lt;button</span> <span class="at">onclick</span>=<span class="vl">"afficherScore()"</span><span class="ht">&gt;</span>Voir mon score<span class="ht">&lt;/button&gt;</span>
+<span class="ht">&lt;p</span> <span class="at">id</span>=<span class="vl">"score"</span><span class="ht">&gt;&lt;/p&gt;</span>
+
+<span class="cm">&lt;!-- Dans le &lt;script&gt; --&gt;</span>
+<span class="kw">let</span> score = <span class="nm">0</span>;
+<span class="kw">let</span> reponses = <span class="nm">0</span>;
+
+<span class="cm">// true = l'affirmation est VRAIE · false = elle est FAUSSE</span>
+<span class="kw">let</span> bonnes = { <span class="nm">1</span>: <span class="kw">true</span>, <span class="nm">2</span>: <span class="kw">false</span> };
+
+<span class="kw">function</span> <span class="fn">verifier</span>(num, reponse) {
+  <span class="kw">let</span> zone = document.<span class="fn">getElementById</span>(<span class="st">"rep"</span> + num);
+  <span class="kw">if</span> (reponse === bonnes[num]) {
+    zone.innerHTML = <span class="st">"✅ Correct !"</span>;
+    zone.style.color = <span class="st">"green"</span>;
+    score++;
+  } <span class="kw">else</span> {
+    zone.innerHTML = <span class="st">"❌ Raté ! Réponse : "</span> + (bonnes[num] ? <span class="st">"Vrai"</span> : <span class="st">"Faux"</span>);
+    zone.style.color = <span class="st">"red"</span>;
+  }
+  reponses++;
+}
+
+<span class="kw">function</span> <span class="fn">afficherScore</span>() {
+  document.<span class="fn">getElementById</span>(<span class="st">"score"</span>).innerHTML =
+    <span class="st">"Score : "</span> + score + <span class="st">" / "</span> + reponses;
+}</code></pre>
+
+      <div class="box box-tip">
+        <strong>✏️ Personnaliser à ton sujet</strong>
+        Remplace les affirmations par des questions sur <em>ton</em> sujet. Dans <span class="js">bonnes</span>, mets <span class="js">true</span> si c'est vrai, <span class="js">false</span> si c'est faux. Pour une troisième question : ajoute un bloc HTML identique avec le numéro 3, et ajoute <span class="js">3: true</span> dans <span class="js">bonnes</span>.
+      </div>
+
+      <!-- QUIZ LIVE DEMO -->
+      <div class="demo">
+        <p style="font-weight:800;font-size:1rem;margin-bottom:1rem;color:#111;">Démo — Quiz sur les requins 🦈</p>
+
+        <div class="quiz-q">
+          <p class="qtext">1. Le requin blanc est le plus grand poisson du monde.</p>
+          <div class="quiz-btns">
+            <button class="q-btn" onclick="qVerif(1,true,false,this)">✔ Vrai</button>
+            <button class="q-btn" onclick="qVerif(1,false,false,this)">✘ Faux</button>
+          </div>
+          <div class="q-feedback" id="qf1"></div>
+        </div>
+
+        <div class="quiz-q">
+          <p class="qtext">2. Les requins sont indispensables à l'équilibre des océans.</p>
+          <div class="quiz-btns">
+            <button class="q-btn" onclick="qVerif(2,true,true,this)">✔ Vrai</button>
+            <button class="q-btn" onclick="qVerif(2,false,true,this)">✘ Faux</button>
+          </div>
+          <div class="q-feedback" id="qf2"></div>
+        </div>
+
+        <div class="quiz-q">
+          <p class="qtext">3. Les requins tuent plus de 1 000 personnes par an dans le monde.</p>
+          <div class="quiz-btns">
+            <button class="q-btn" onclick="qVerif(3,true,false,this)">✔ Vrai</button>
+            <button class="q-btn" onclick="qVerif(3,false,false,this)">✘ Faux</button>
+          </div>
+          <div class="q-feedback" id="qf3"></div>
+        </div>
+
+        <button class="demo-btn" style="margin-top:1rem;" onclick="qScore()">Voir mon score</button>
+
+        <div id="q-score-zone" style="display:none;margin-top:1rem;">
+          <div id="q-score-txt" style="font-weight:800;color:#111;margin-bottom:.5rem;font-size:1rem;"></div>
+          <div class="score-bar-outer">
+            <div class="score-bar-inner" id="q-score-bar" style="width:0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="done-btn" onclick="markDone(6)">✓ J'ai terminé les trois sessions !</button>
+    </div>
+  </div>
+
+</div><!-- /steps -->
+
+<div id="congrats">
+  <span class="emoji">🏆</span>
+  <h2>Tu maîtrises les trois langages du Web !</h2>
+  <p>HTML pour la structure · CSS pour le style · JavaScript pour l'interactivité.<br>
+  Ton site est maintenant complet, accessible et vivant.<br><br>
+  <strong style="color:var(--accent);">Intègre ce que tu as appris dans ton index.html — et surprends ton lecteur.</strong></p>
+</div>
+
+<footer>SNT · Chapitre : Création de page Web · Session 3 — JavaScript · Mis en page par une IA générative</footer>
+
+<script>
+  const TOTAL = 7;
+
+  function toggleStep(idx) {
+    const steps = document.querySelectorAll('.step');
+    const step = steps[idx];
+    if (step.classList.contains('active')) { step.classList.remove('active'); }
+    else {
+      steps.forEach(s => { if (!s.classList.contains('done')) s.classList.remove('active'); });
+      step.classList.add('active');
+    }
+  }
+
+  function markDone(idx) {
+    const steps = document.querySelectorAll('.step');
+    steps[idx].classList.add('done');
+    steps[idx].classList.remove('active');
+    if (idx + 1 < TOTAL) {
+      steps[idx + 1].classList.add('active');
+      steps[idx + 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    updateProgress();
+    if ([...steps].every(s => s.classList.contains('done'))) {
+      document.getElementById('congrats').style.display = 'block';
+      document.getElementById('congrats').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function updateProgress() {
+    const done = document.querySelectorAll('.step.done').length;
+    document.getElementById('prog-bar').style.width = Math.round(done/TOTAL*100) + '%';
+    document.getElementById('prog-text').textContent = done + ' / ' + TOTAL;
+  }
+
+  function copyCode(btn) {
+    const text = btn.parentElement.innerText.replace(/^Copier|✓ Copié !/g,'').trim();
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copié !';
+      setTimeout(() => btn.textContent = 'Copier', 2000);
+    });
+  }
+
+  // ── QUIZ DEMO ──
+  // Bonnes réponses : Q1=FAUX (plus grand=requin baleine) · Q2=VRAI · Q3=FAUX (~10 morts/an)
+  const qBonnes = { 1: false, 2: true, 3: false };
+  let qScore_val = 0;
+  const qRepondu = {};
+
+  function qVerif(num, reponse, bonne, btn) {
+    if (qRepondu[num]) return;
+    qRepondu[num] = true;
+
+    const zone = document.getElementById('qf' + num);
+    const allBtns = btn.parentElement.querySelectorAll('.q-btn');
+    allBtns.forEach(b => b.classList.add('disabled'));
+
+    if (reponse === qBonnes[num]) {
+      btn.classList.remove('disabled');
+      btn.classList.add('correct');
+      zone.innerHTML = '✅ Correct !';
+      zone.style.color = '#1a7a4a';
+      qScore_val++;
+    } else {
+      btn.classList.remove('disabled');
+      btn.classList.add('wrong');
+      zone.innerHTML = '❌ Raté — bonne réponse : ' + (qBonnes[num] ? 'Vrai ✔' : 'Faux ✘');
+      zone.style.color = '#c0392b';
+      // Surligner la bonne réponse
+      allBtns.forEach(b => {
+        const isVrai = b.textContent.includes('Vrai');
+        if ((qBonnes[num] && isVrai) || (!qBonnes[num] && !isVrai)) {
+          b.classList.remove('disabled');
+          b.classList.add('correct');
+        }
+      });
+    }
+  }
+
+  function qScore() {
+    const total = Object.keys(qBonnes).length;
+    const pct = Math.round(qScore_val / total * 100);
+    document.getElementById('q-score-zone').style.display = 'block';
+    document.getElementById('q-score-txt').innerHTML =
+      'Score : ' + qScore_val + ' / ' + total + ' (' + pct + ' %) '
+      + (pct === 100 ? '🎉 Parfait !' : pct >= 67 ? '👍 Bien joué !' : '💪 Retente !');
+    const bar = document.getElementById('q-score-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = pct === 100 ? '#43e89e' : pct >= 67 ? '#f59e0b' : '#ff6b6b';
+  }
+</script>
+</body>
+</html>
+Bilan Photo Numérique - Travail individuel noté
+SNT – CSS et mise en page
